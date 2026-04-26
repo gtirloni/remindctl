@@ -11,20 +11,20 @@ enum ListCommand {
       signature: CommandSignatures.withRuntimeFlags(
         CommandSignature(
           arguments: [
-            .make(label: "name", help: "List name", isOptional: true)
+            .make(label: Labels.name, help: "List name", isOptional: true)
           ],
           options: [
             .make(
-              label: "rename",
+              label: Labels.rename,
               names: [.short("r"), .long("rename")],
               help: "Rename the list",
               parsing: .singleValue
             )
           ],
           flags: [
-            .make(label: "delete", names: [.short("d"), .long("delete")], help: "Delete the list"),
-            .make(label: "create", names: [.long("create")], help: "Create list if missing"),
-            .make(label: "force", names: [.short("f"), .long("force")], help: "Skip confirmation prompts"),
+            .make(label: Labels.delete, names: [.short("d"), .long("delete")], help: "Delete the list"),
+            .make(label: Labels.create, names: [.long("create")], help: "Create list if missing"),
+            .make(label: Labels.force, names: [.short("f"), .long("force")], help: "Skip confirmation prompts"),
           ]
         )
       ),
@@ -37,10 +37,10 @@ enum ListCommand {
       ]
     ) { values, runtime in
       let name = values.argument(0)
-      let renameTo = values.option("rename")
-      let deleteList = values.flag("delete")
-      let createList = values.flag("create")
-      let force = values.flag("force")
+      let renameTo = values.option(Labels.rename)
+      let deleteList = values.flag(Labels.delete)
+      let createList = values.flag(Labels.create)
+      let force = values.flag(Labels.force)
 
       let store = RemindersStore()
       try await store.requestAccess()

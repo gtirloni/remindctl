@@ -44,3 +44,7 @@ public enum RemindersAuthorizationStatus: String, Codable, Sendable, Equatable {
     }
   }
 }
+
+extension RemindersAuthorizationStatus: CustomStringConvertible {
+  public var description: String { displayName }
+}

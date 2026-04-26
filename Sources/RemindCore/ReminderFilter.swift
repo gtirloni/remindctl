@@ -89,20 +89,6 @@ public enum ReminderFiltering {
   }
 
   public static func sort(_ reminders: [ReminderItem]) -> [ReminderItem] {
-    reminders.sorted { lhs, rhs in
-      switch (lhs.dueDate, rhs.dueDate) {
-      case (nil, nil):
-        return lhs.title < rhs.title
-      case (nil, _?):
-        return false
-      case (_?, nil):
-        return true
-      case (let left?, let right?):
-        if left == right {
-          return lhs.title < rhs.title
-        }
-        return left < right
-      }
-    }
+    reminders.sorted()
   }
 }

@@ -4,15 +4,13 @@ struct RuntimeOptions: Sendable {
   let jsonOutput: Bool
   let plainOutput: Bool
   let quiet: Bool
-  let noColor: Bool
   let noInput: Bool
 
   init(parsedValues: ParsedValues) {
-    self.jsonOutput = parsedValues.flags.contains("jsonOutput")
-    self.plainOutput = parsedValues.flags.contains("plainOutput")
-    self.quiet = parsedValues.flags.contains("quiet")
-    self.noColor = parsedValues.flags.contains("noColor")
-    self.noInput = parsedValues.flags.contains("noInput")
+    self.jsonOutput = parsedValues.flags.contains(Labels.jsonOutput)
+    self.plainOutput = parsedValues.flags.contains(Labels.plainOutput)
+    self.quiet = parsedValues.flags.contains(Labels.quiet)
+    self.noInput = parsedValues.flags.contains(Labels.noInput)
   }
 
   var outputFormat: OutputFormat {

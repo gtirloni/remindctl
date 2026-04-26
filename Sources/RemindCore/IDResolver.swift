@@ -31,9 +31,7 @@ public enum IDResolver {
       if matches.count > 1 {
         throw RemindCoreError.ambiguousIdentifier(trimmed, matches: matches.map { $0.id })
       }
-      if let match = matches.first {
-        resolved.append(match)
-      }
+      resolved.append(matches[0])
     }
     return resolved
   }

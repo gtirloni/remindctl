@@ -21,7 +21,7 @@ lint:
 
 test:
 	scripts/generate-version.sh
-	swift test --enable-code-coverage
+	swift test --disable-sandbox --enable-code-coverage
 
 check:
 	$(MAKE) lint

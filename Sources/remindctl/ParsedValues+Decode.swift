@@ -1,7 +1,7 @@
 import Commander
 import Foundation
 
-enum ParsedValuesError: LocalizedError, CustomStringConvertible {
+enum ParsedValuesError: LocalizedError, CustomStringConvertible, Sendable {
   case missingOption(String)
   case invalidOption(String)
   case missingArgument(String)

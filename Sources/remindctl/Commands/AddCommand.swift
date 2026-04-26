@@ -11,15 +11,15 @@ enum AddCommand {
       signature: CommandSignatures.withRuntimeFlags(
         CommandSignature(
           arguments: [
-            .make(label: "title", help: "Reminder title", isOptional: true)
+            .make(label: Labels.title, help: "Reminder title", isOptional: true)
           ],
           options: [
-            .make(label: "title", names: [.long("title")], help: "Reminder title", parsing: .singleValue),
-            .make(label: "list", names: [.short("l"), .long("list")], help: "List name", parsing: .singleValue),
-            .make(label: "due", names: [.short("d"), .long("due")], help: "Due date", parsing: .singleValue),
-            .make(label: "notes", names: [.short("n"), .long("notes")], help: "Notes", parsing: .singleValue),
+            .make(label: Labels.title, names: [.long("title")], help: "Reminder title", parsing: .singleValue),
+            .make(label: Labels.list, names: [.short("l"), .long("list")], help: "List name", parsing: .singleValue),
+            .make(label: Labels.due, names: [.short("d"), .long("due")], help: "Due date", parsing: .singleValue),
+            .make(label: Labels.notes, names: [.short("n"), .long("notes")], help: "Notes", parsing: .singleValue),
             .make(
-              label: "priority",
+              label: Labels.priority,
               names: [.short("p"), .long("priority")],
               help: "none|low|medium|high",
               parsing: .singleValue
@@ -33,7 +33,7 @@ enum AddCommand {
         "remindctl add \"Review docs\" --priority high",
       ]
     ) { values, runtime in
-      let titleOption = values.option("title")
+      let titleOption = values.option(Labels.title)
       let titleArg = values.argument(0)
       if titleOption != nil && titleArg != nil {
         throw RemindCoreError.operationFailed("Provide title either as argument or via --title")
@@ -52,10 +52,10 @@ enum AddCommand {
         throw RemindCoreError.operationFailed("Missing title.")
       }
 
-      let listName = values.option("list")
-      let notes = values.option("notes")
-      let dueValue = values.option("due")
-      let priorityValue = values.option("priority")
+      let listName = values.option(Labels.list)
+      let notes = values.option(Labels.notes)
+      let dueValue = values.option(Labels.due)
+      let priorityValue = values.option(Labels.priority)
 
       let dueDate = try dueValue.map(CommandHelpers.parseDueDate)
       let priority = try priorityValue.map(CommandHelpers.parsePriority) ?? .none

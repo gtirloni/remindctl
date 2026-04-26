@@ -11,24 +11,25 @@ enum EditCommand {
       signature: CommandSignatures.withRuntimeFlags(
         CommandSignature(
           arguments: [
-            .make(label: "id", help: "Index or ID prefix", isOptional: false)
+            .make(label: Labels.id, help: "Index or ID prefix", isOptional: false)
           ],
           options: [
-            .make(label: "title", names: [.short("t"), .long("title")], help: "New title", parsing: .singleValue),
-            .make(label: "list", names: [.short("l"), .long("list")], help: "Move to list", parsing: .singleValue),
-            .make(label: "due", names: [.short("d"), .long("due")], help: "Set due date", parsing: .singleValue),
-            .make(label: "notes", names: [.short("n"), .long("notes")], help: "Set notes", parsing: .singleValue),
+            .make(label: Labels.title, names: [.short("t"), .long("title")], help: "New title", parsing: .singleValue),
             .make(
-              label: "priority",
+              label: Labels.list, names: [.short("l"), .long("list")], help: "Move to list", parsing: .singleValue),
+            .make(label: Labels.due, names: [.short("d"), .long("due")], help: "Set due date", parsing: .singleValue),
+            .make(label: Labels.notes, names: [.short("n"), .long("notes")], help: "Set notes", parsing: .singleValue),
+            .make(
+              label: Labels.priority,
               names: [.short("p"), .long("priority")],
               help: "none|low|medium|high",
               parsing: .singleValue
             ),
           ],
           flags: [
-            .make(label: "clearDue", names: [.long("clear-due")], help: "Clear due date"),
-            .make(label: "complete", names: [.long("complete")], help: "Mark completed"),
-            .make(label: "incomplete", names: [.long("incomplete")], help: "Mark incomplete"),
+            .make(label: Labels.clearDue, names: [.long("clear-due")], help: "Clear due date"),
+            .make(label: Labels.complete, names: [.long("complete")], help: "Mark completed"),
+            .make(label: Labels.incomplete, names: [.long("incomplete")], help: "Mark incomplete"),
           ]
         )
       ),
@@ -51,34 +52,35 @@ enum EditCommand {
         throw RemindCoreError.reminderNotFound(input)
       }
 
-      let title = values.option("title")
-      let listName = values.option("list")
-      let notes = values.option("notes")
+      let title = values.option(Labels.title)
+      let listName = values.option(Labels.list)
+      let notes = values.option(Labels.notes)
 
-      var dueUpdate: Date??
-      if let dueValue = values.option("due") {
-        dueUpdate = try CommandHelpers.parseDueDate(dueValue)
+      var dueUpdate: FieldUpdate<Date> = .unchanged
+      if let dueValue = values.option(Labels.due) {
+        dueUpdate = .set(try CommandHelpers.parseDueDate(dueValue))
       }
-      if values.flag("clearDue") {
-        if dueUpdate != nil {
+      if values.flag(Labels.clearDue) {
+        if case .set = dueUpdate {
           throw RemindCoreError.operationFailed("Use either --due or --clear-due, not both")
         }
-        dueUpdate = .some(nil)
+        dueUpdate = .clear
       }
 
       var priority: ReminderPriority?
-      if let priorityValue = values.option("priority") {
+      if let priorityValue = values.option(Labels.priority) {
         priority = try CommandHelpers.parsePriority(priorityValue)
       }
 
-      let completeFlag = values.flag("complete")
-      let incompleteFlag = values.flag("incomplete")
+      let completeFlag = values.flag(Labels.complete)
+      let incompleteFlag = values.flag(Labels.incomplete)
       if completeFlag && incompleteFlag {
         throw RemindCoreError.operationFailed("Use either --complete or --incomplete, not both")
       }
       let isCompleted: Bool? = completeFlag ? true : (incompleteFlag ? false : nil)
 
-      if title == nil && listName == nil && notes == nil && dueUpdate == nil && priority == nil && isCompleted == nil {
+      let hasChanges = title != nil || listName != nil || notes != nil || priority != nil || isCompleted != nil
+      if !hasChanges, case .unchanged = dueUpdate {
         throw RemindCoreError.operationFailed("No changes specified")
       }
 

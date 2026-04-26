@@ -1,68 +1,17 @@
 import Foundation
 
 public enum DateParsing {
-  public static func parseUserDate(
-    _ input: String,
-    now: Date = Date(),
-    calendar: Calendar = .current
-  ) -> Date? {
-    let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    let lower = trimmed.lowercased()
+  // MARK: - Cached ISO 8601 format styles (value types, Sendable)
 
-    if let relative = parseRelativeDate(lower, now: now, calendar: calendar) {
-      return relative
-    }
+  private static let isoWithFraction: Date.ISO8601FormatStyle =
+    .iso8601.year().month().day().time(includingFractionalSeconds: true)
 
-    let iso =
-      isoFormatter(withFraction: true).date(from: trimmed)
-      ?? isoFormatter(withFraction: false).date(from: trimmed)
-    if let iso {
-      return iso
-    }
+  private static let isoWithoutFraction: Date.ISO8601FormatStyle =
+    .iso8601.year().month().day().time(includingFractionalSeconds: false)
 
-    for formatter in dateFormatters() {
-      if let date = formatter.date(from: trimmed) {
-        return date
-      }
-    }
+  // MARK: - Cached DateFormatters for fixed format strings
 
-    return nil
-  }
-
-  public static func formatDisplay(_ date: Date, calendar: Calendar = .current) -> String {
-    let formatter = DateFormatter()
-    formatter.locale = Locale.current
-    formatter.timeZone = calendar.timeZone
-    formatter.dateStyle = .medium
-    formatter.timeStyle = .short
-    return formatter.string(from: date)
-  }
-
-  private static func parseRelativeDate(_ input: String, now: Date, calendar: Calendar) -> Date? {
-    switch input {
-    case "today":
-      return calendar.startOfDay(for: now)
-    case "tomorrow":
-      return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
-    case "yesterday":
-      return calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now))
-    case "now":
-      return now
-    default:
-      return nil
-    }
-  }
-
-  private static func isoFormatter(withFraction: Bool) -> ISO8601DateFormatter {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions =
-      withFraction
-      ? [.withInternetDateTime, .withFractionalSeconds]
-      : [.withInternetDateTime]
-    return formatter
-  }
-
-  private static func dateFormatters() -> [DateFormatter] {
+  private static let cachedFormatters: [DateFormatter] = {
     let formats = [
       "yyyy-MM-dd",
       "yyyy-MM-dd HH:mm",
@@ -78,6 +27,65 @@ public enum DateParsing {
       formatter.timeZone = TimeZone.current
       formatter.dateFormat = format
       return formatter
+    }
+  }()
+
+  // MARK: - Public API
+
+  public static func parseUserDate(
+    _ input: String,
+    now: Date = Date(),
+    calendar: Calendar = .current
+  ) -> Date? {
+    let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    let lower = trimmed.lowercased()
+
+    if let relative = parseRelativeDate(lower, now: now, calendar: calendar) {
+      return relative
+    }
+
+    if let date = try? Date(trimmed, strategy: isoWithFraction) {
+      return date
+    }
+    if let date = try? Date(trimmed, strategy: isoWithoutFraction) {
+      return date
+    }
+
+    for formatter in cachedFormatters {
+      if let date = formatter.date(from: trimmed) {
+        return date
+      }
+    }
+
+    return nil
+  }
+
+  public static func formatDisplay(_ date: Date, calendar: Calendar = .current) -> String {
+    date.formatted(
+      Date.FormatStyle(
+        date: .abbreviated,
+        time: .shortened,
+        locale: Locale.current,
+        calendar: calendar,
+        timeZone: calendar.timeZone
+      )
+    )
+  }
+
+  // MARK: - Relative date parsing
+
+  private static func parseRelativeDate(_ input: String, now: Date, calendar: Calendar) -> Date? {
+    switch input {
+    case "today":
+      return calendar.startOfDay(for: now)
+    case "tomorrow":
+      return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+    case "yesterday":
+      return calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now))
+    case "now":
+      return now
+    default:
+      return nil
     }
   }
 }

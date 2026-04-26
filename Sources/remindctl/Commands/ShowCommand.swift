@@ -12,14 +12,14 @@ enum ShowCommand {
         CommandSignature(
           arguments: [
             .make(
-              label: "filter",
+              label: Labels.filter,
               help: "today|tomorrow|week|overdue|upcoming|completed|all|<date>",
               isOptional: true
             )
           ],
           options: [
             .make(
-              label: "list",
+              label: Labels.list,
               names: [.short("l"), .long("list")],
               help: "Limit to a specific list",
               parsing: .singleValue
@@ -35,7 +35,7 @@ enum ShowCommand {
         "remindctl show --list Work",
       ]
     ) { values, runtime in
-      let listName = values.option("list")
+      let listName = values.option(Labels.list)
       let filterToken = values.argument(0)
 
       let filter: ReminderFilter

@@ -1,7 +1,7 @@
 import Foundation
 import RemindCore
 
-enum OutputFormat {
+enum OutputFormat: Sendable {
   case standard
   case plain
   case json
@@ -110,7 +110,7 @@ enum OutputRenderer {
   }
 
   private static func plainLine(for reminder: ReminderItem) -> String {
-    let due = reminder.dueDate.map { isoFormatter().string(from: $0) } ?? ""
+    let due = reminder.dueDate.map { $0.formatted(isoFormatStyle) } ?? ""
     return [
       reminder.id,
       reminder.listName,
@@ -152,9 +152,5 @@ enum OutputRenderer {
     }
   }
 
-  private static func isoFormatter() -> ISO8601DateFormatter {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return formatter
-  }
+  private static let isoFormatStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
 }

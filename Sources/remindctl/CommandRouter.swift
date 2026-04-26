@@ -90,14 +90,11 @@ struct CommandRouter {
   private func applyAliases(_ argv: [String]) -> [String] {
     guard argv.count >= 2 else { return argv }
     var copy = argv
-    if copy[1] == "lists" || copy[1] == "ls" {
-      copy[1] = "list"
-    }
-    if copy[1] == "rm" {
-      copy[1] = "delete"
-    }
-    if copy[1] == "done" {
-      copy[1] = "complete"
+    switch copy[1] {
+    case "lists", "ls": copy[1] = "list"
+    case "rm": copy[1] = "delete"
+    case "done": copy[1] = "complete"
+    default: break
     }
     return copy
   }

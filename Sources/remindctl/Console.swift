@@ -33,7 +33,7 @@ struct Console {
   }
 }
 
-struct StandardErrorOutputStream: TextOutputStream {
+struct StandardErrorOutputStream: TextOutputStream, Sendable {
   mutating func write(_ string: String) {
     guard let data = string.data(using: .utf8) else { return }
     FileHandle.standardError.write(data)

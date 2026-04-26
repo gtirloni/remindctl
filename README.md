@@ -13,20 +13,19 @@ brew install steipete/tap/remindctl
 
 ### From source
 ```bash
-pnpm install
-pnpm build
+just build
 # binary at ./bin/remindctl
 ```
 
 ## Development
 ```bash
-make remindctl ARGS="status"   # clean build + run
-make check                     # lint + test + coverage gate
+just run status                 # clean build + run
+just check                     # lint + test + coverage gate
 ```
 
 ## Requirements
-- macOS 14+ (Sonoma or later)
-- Swift 6.2+
+- macOS 26+
+- Swift 6.3+
 - Reminders permission (System Settings → Privacy & Security → Reminders)
 
 ## Usage

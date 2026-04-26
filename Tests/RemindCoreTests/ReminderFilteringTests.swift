@@ -3,7 +3,6 @@ import Testing
 
 @testable import RemindCore
 
-@MainActor
 struct ReminderFilteringTests {
   private let calendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
@@ -89,6 +88,16 @@ struct ReminderFilteringTests {
     let result = ReminderFiltering.apply(items, filter: .tomorrow, now: now, calendar: calendar)
     #expect(result.count == 1)
     #expect(result.first?.title == "Tomorrow")
+  }
+
+  @Test("Week filter includes current week reminders")
+  func weekFilter() {
+    let now = Date(timeIntervalSince1970: 1_700_000_000)
+    let items = reminders(now: now)
+    let result = ReminderFiltering.apply(items, filter: .week, now: now, calendar: calendar)
+    let titles = Set(result.map(\.title))
+    #expect(titles.contains("Today"))
+    #expect(!result.contains { $0.isCompleted })
   }
 
   @Test("Overdue filter")

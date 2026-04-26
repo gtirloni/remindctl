@@ -10,19 +10,14 @@ public actor RemindersStore {
   }
 
   public func requestAccess() async throws {
-    let status = Self.authorizationStatus()
+    let status = try await requestAuthorization()
     switch status {
-    case .notDetermined:
-      let updated = try await requestAuthorization()
-      if updated != .fullAccess {
-        throw RemindCoreError.accessDenied
-      }
-    case .denied, .restricted:
-      throw RemindCoreError.accessDenied
-    case .writeOnly:
-      throw RemindCoreError.writeOnlyAccess
     case .fullAccess:
       break
+    case .writeOnly:
+      throw RemindCoreError.writeOnlyAccess
+    case .denied, .restricted, .notDetermined:
+      throw RemindCoreError.accessDenied
     }
   }
 
@@ -32,13 +27,9 @@ public actor RemindersStore {
 
   public func requestAuthorization() async throws -> RemindersAuthorizationStatus {
     let status = Self.authorizationStatus()
-    switch status {
-    case .notDetermined:
-      let granted = try await requestFullAccess()
-      return granted ? .fullAccess : .denied
-    default:
-      return status
-    }
+    guard status == .notDetermined else { return status }
+    let granted = try await requestFullAccess()
+    return granted ? .fullAccess : .denied
   }
 
   public func lists() async -> [ReminderList] {
@@ -104,17 +95,7 @@ public actor RemindersStore {
       reminder.dueDateComponents = calendarComponents(from: dueDate)
     }
     try eventStore.save(reminder, commit: true)
-    return ReminderItem(
-      id: reminder.calendarItemIdentifier,
-      title: reminder.title ?? "",
-      notes: reminder.notes,
-      isCompleted: reminder.isCompleted,
-      completionDate: reminder.completionDate,
-      priority: ReminderPriority(eventKitValue: Int(reminder.priority)),
-      dueDate: date(from: reminder.dueDateComponents),
-      listID: reminder.calendar.calendarIdentifier,
-      listName: reminder.calendar.title
-    )
+    return item(from: reminder)
   }
 
   public func updateReminder(id: String, update: ReminderUpdate) async throws -> ReminderItem {
@@ -126,12 +107,13 @@ public actor RemindersStore {
     if let notes = update.notes {
       reminder.notes = notes
     }
-    if let dueDateUpdate = update.dueDate {
-      if let dueDate = dueDateUpdate {
-        reminder.dueDateComponents = calendarComponents(from: dueDate)
-      } else {
-        reminder.dueDateComponents = nil
-      }
+    switch update.dueDate {
+    case .set(let dueDate):
+      reminder.dueDateComponents = calendarComponents(from: dueDate)
+    case .clear:
+      reminder.dueDateComponents = nil
+    case .unchanged:
+      break
     }
     if let priority = update.priority {
       reminder.priority = priority.eventKitValue
@@ -145,17 +127,7 @@ public actor RemindersStore {
 
     try eventStore.save(reminder, commit: true)
 
-    return ReminderItem(
-      id: reminder.calendarItemIdentifier,
-      title: reminder.title ?? "",
-      notes: reminder.notes,
-      isCompleted: reminder.isCompleted,
-      completionDate: reminder.completionDate,
-      priority: ReminderPriority(eventKitValue: Int(reminder.priority)),
-      dueDate: date(from: reminder.dueDateComponents),
-      listID: reminder.calendar.calendarIdentifier,
-      listName: reminder.calendar.title
-    )
+    return item(from: reminder)
   }
 
   public func completeReminders(ids: [String]) async throws -> [ReminderItem] {
@@ -163,44 +135,23 @@ public actor RemindersStore {
     for id in ids {
       let reminder = try reminder(withID: id)
       reminder.isCompleted = true
-      try eventStore.save(reminder, commit: true)
-      updated.append(
-        ReminderItem(
-          id: reminder.calendarItemIdentifier,
-          title: reminder.title ?? "",
-          notes: reminder.notes,
-          isCompleted: reminder.isCompleted,
-          completionDate: reminder.completionDate,
-          priority: ReminderPriority(eventKitValue: Int(reminder.priority)),
-          dueDate: date(from: reminder.dueDateComponents),
-          listID: reminder.calendar.calendarIdentifier,
-          listName: reminder.calendar.title
-        )
-      )
+      try eventStore.save(reminder, commit: false)
+      updated.append(item(from: reminder))
     }
+    try eventStore.commit()
     return updated
   }
 
-  public func deleteReminders(ids: [String]) async throws -> Int {
-    var deleted = 0
+  public func deleteReminders(ids: [String]) async throws {
     for id in ids {
       let reminder = try reminder(withID: id)
-      try eventStore.remove(reminder, commit: true)
-      deleted += 1
+      try eventStore.remove(reminder, commit: false)
     }
-    return deleted
+    try eventStore.commit()
   }
 
   private func requestFullAccess() async throws -> Bool {
-    try await withCheckedThrowingContinuation { continuation in
-      eventStore.requestFullAccessToReminders { granted, error in
-        if let error {
-          continuation.resume(throwing: error)
-          return
-        }
-        continuation.resume(returning: granted)
-      }
-    }
+    try await eventStore.requestFullAccessToReminders()
   }
 
   private func fetchReminders(in calendars: [EKCalendar]) async -> [ReminderItem] {

@@ -11,10 +11,10 @@ enum CompleteCommand {
       signature: CommandSignatures.withRuntimeFlags(
         CommandSignature(
           arguments: [
-            .make(label: "ids", help: "Indexes or ID prefixes", isOptional: true)
+            .make(label: Labels.ids, help: "Indexes or ID prefixes", isOptional: true)
           ],
           flags: [
-            .make(label: "dryRun", names: [.short("n"), .long("dry-run")], help: "Preview without changes")
+            .make(label: Labels.dryRun, names: [.short("n"), .long("dry-run")], help: "Preview without changes")
           ]
         )
       ),
@@ -34,7 +34,7 @@ enum CompleteCommand {
       let reminders = try await store.reminders(in: nil)
       let resolved = try IDResolver.resolve(inputs, from: reminders)
 
-      if values.flag("dryRun") {
+      if values.flag(Labels.dryRun) {
         OutputRenderer.printReminders(resolved, format: runtime.outputFormat)
         return
       }

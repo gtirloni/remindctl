@@ -2,7 +2,6 @@ import Testing
 
 @testable import remindctl
 
-@MainActor
 struct HelpPrinterTests {
   @Test("Root help includes commands")
   func rootHelp() {

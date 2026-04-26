@@ -3,7 +3,6 @@ import Testing
 
 @testable import RemindCore
 
-@MainActor
 struct DateParsingTests {
   private let calendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
@@ -42,5 +41,18 @@ struct DateParsingTests {
     let date = Date(timeIntervalSince1970: 1_700_000_000)
     let output = DateParsing.formatDisplay(date, calendar: calendar)
     #expect(output.isEmpty == false)
+  }
+
+  @Test("Parse 'now' keyword")
+  func parseNow() {
+    let now = Date(timeIntervalSince1970: 1_700_000_000)
+    let parsed = DateParsing.parseUserDate("now", now: now, calendar: calendar)
+    #expect(parsed == now)
+  }
+
+  @Test("Invalid input returns nil")
+  func invalidInput() {
+    #expect(DateParsing.parseUserDate("not-a-date") == nil)
+    #expect(DateParsing.parseUserDate("") == nil)
   }
 }
