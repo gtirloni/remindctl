@@ -3,7 +3,10 @@ import Foundation
 import RemindCore
 
 enum CompleteCommand {
-  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
+  static func spec(
+    store: (any ReminderStoring)? = nil,
+    stdin: (any StdinReading)? = nil
+  ) -> CommandSpec {
     CommandSpec(
       name: "complete",
       abstract: "Mark reminders complete",
@@ -22,9 +25,14 @@ enum CompleteCommand {
         "remindctl complete 1",
         "remindctl complete 1 2 3",
         "remindctl complete 4A83",
+        "echo '4A83\\n9F12' | remindctl complete -",
       ]
     ) { values, runtime in
-      let inputs = values.positional
+      var inputs = values.positional
+      if inputs == ["-"] {
+        let reader = stdin ?? StandardStdinReader()
+        inputs = reader.readLines()
+      }
       guard !inputs.isEmpty else {
         throw ParsedValuesError.missingArgument("ids")
       }

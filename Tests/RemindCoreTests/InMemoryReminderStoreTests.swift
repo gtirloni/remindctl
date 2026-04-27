@@ -1,5 +1,6 @@
 import Foundation
 import RemindCore
+import TestSupport
 import Testing
 
 @Suite("InMemoryReminderStore")

@@ -1,13 +1,13 @@
 import Foundation
 import RemindCore
 
-actor InMemoryReminderStore: ReminderStoring {
+public actor InMemoryReminderStore: ReminderStoring {
   private var _lists: [ReminderList]
   private var _reminders: [ReminderItem]
   private var _authStatus: RemindersAuthorizationStatus
   private var _defaultListName: String?
 
-  init(
+  public init(
     lists: [ReminderList] = [],
     reminders: [ReminderItem] = [],
     authorizationStatus: RemindersAuthorizationStatus = .fullAccess,
@@ -19,7 +19,7 @@ actor InMemoryReminderStore: ReminderStoring {
     self._defaultListName = defaultListName
   }
 
-  func requestAccess() async throws {
+  public func requestAccess() async throws {
     switch _authStatus {
     case .fullAccess:
       break
@@ -30,26 +30,26 @@ actor InMemoryReminderStore: ReminderStoring {
     }
   }
 
-  func authorizationStatus() -> RemindersAuthorizationStatus {
+  public func authorizationStatus() -> RemindersAuthorizationStatus {
     _authStatus
   }
 
-  func requestAuthorization() async throws -> RemindersAuthorizationStatus {
+  public func requestAuthorization() async throws -> RemindersAuthorizationStatus {
     if _authStatus == .notDetermined {
       _authStatus = .fullAccess
     }
     return _authStatus
   }
 
-  func lists() async -> [ReminderList] {
+  public func lists() async -> [ReminderList] {
     _lists
   }
 
-  func defaultListName() -> String? {
+  public func defaultListName() -> String? {
     _defaultListName
   }
 
-  func reminders(in listName: String?) async throws -> [ReminderItem] {
+  public func reminders(in listName: String?) async throws -> [ReminderItem] {
     if let listName {
       guard _lists.contains(where: { $0.title == listName }) else {
         throw RemindCoreError.listNotFound(listName)
@@ -59,13 +59,13 @@ actor InMemoryReminderStore: ReminderStoring {
     return _reminders
   }
 
-  func createList(name: String) async throws -> ReminderList {
+  public func createList(name: String) async throws -> ReminderList {
     let list = ReminderList(id: UUID().uuidString, title: name)
     _lists.append(list)
     return list
   }
 
-  func renameList(oldName: String, newName: String) async throws {
+  public func renameList(oldName: String, newName: String) async throws {
     guard let index = _lists.firstIndex(where: { $0.title == oldName }) else {
       throw RemindCoreError.listNotFound(oldName)
     }
@@ -88,7 +88,7 @@ actor InMemoryReminderStore: ReminderStoring {
     }
   }
 
-  func deleteList(name: String) async throws {
+  public func deleteList(name: String) async throws {
     guard let index = _lists.firstIndex(where: { $0.title == name }) else {
       throw RemindCoreError.listNotFound(name)
     }
@@ -97,7 +97,7 @@ actor InMemoryReminderStore: ReminderStoring {
     _reminders.removeAll { $0.listID == listID }
   }
 
-  func createReminder(_ draft: ReminderDraft, listName: String) async throws -> ReminderItem {
+  public func createReminder(_ draft: ReminderDraft, listName: String) async throws -> ReminderItem {
     guard let list = _lists.first(where: { $0.title == listName }) else {
       throw RemindCoreError.listNotFound(listName)
     }
@@ -117,7 +117,7 @@ actor InMemoryReminderStore: ReminderStoring {
     return item
   }
 
-  func updateReminder(id: String, update: ReminderUpdate) async throws -> ReminderItem {
+  public func updateReminder(id: String, update: ReminderUpdate) async throws -> ReminderItem {
     guard let index = _reminders.firstIndex(where: { $0.id == id }) else {
       throw RemindCoreError.reminderNotFound(id)
     }
@@ -165,7 +165,7 @@ actor InMemoryReminderStore: ReminderStoring {
     return updated
   }
 
-  func completeReminders(ids: [String]) async throws -> [ReminderItem] {
+  public func completeReminders(ids: [String]) async throws -> [ReminderItem] {
     var completed: [ReminderItem] = []
     for id in ids {
       guard let index = _reminders.firstIndex(where: { $0.id == id }) else {
@@ -190,7 +190,7 @@ actor InMemoryReminderStore: ReminderStoring {
     return completed
   }
 
-  func deleteReminders(ids: [String]) async throws {
+  public func deleteReminders(ids: [String]) async throws {
     for id in ids {
       guard _reminders.contains(where: { $0.id == id }) else {
         throw RemindCoreError.reminderNotFound(id)

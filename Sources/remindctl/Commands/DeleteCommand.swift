@@ -3,7 +3,10 @@ import Foundation
 import RemindCore
 
 enum DeleteCommand {
-  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
+  static func spec(
+    store: (any ReminderStoring)? = nil,
+    stdin: (any StdinReading)? = nil
+  ) -> CommandSpec {
     CommandSpec(
       name: "delete",
       abstract: "Delete reminders",
@@ -23,9 +26,14 @@ enum DeleteCommand {
         "remindctl delete 1",
         "remindctl delete 4A83",
         "remindctl delete 1 2 3 --force",
+        "echo '4A83\\n9F12' | remindctl delete - --force",
       ]
     ) { values, runtime in
-      let inputs = values.positional
+      var inputs = values.positional
+      if inputs == ["-"] {
+        let reader = stdin ?? StandardStdinReader()
+        inputs = reader.readLines()
+      }
       guard !inputs.isEmpty else {
         throw ParsedValuesError.missingArgument("ids")
       }

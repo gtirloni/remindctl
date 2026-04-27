@@ -41,6 +41,7 @@ let package = Package(
       name: "RemindCoreTests",
       dependencies: [
         "RemindCore",
+        "TestSupport",
       ]
     ),
     .testTarget(
@@ -48,7 +49,15 @@ let package = Package(
       dependencies: [
         "remindctl",
         "RemindCore",
+        "TestSupport",
       ]
+    ),
+    .target(
+      name: "TestSupport",
+      dependencies: [
+        "RemindCore",
+      ],
+      path: "Tests/TestSupport"
     ),
   ],
   swiftLanguageModes: [.v6]

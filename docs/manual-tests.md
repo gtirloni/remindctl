@@ -16,9 +16,11 @@ Run on a local GUI session (not SSH-only) so the Reminders permission prompt can
 - list lists: `remindctl list`
 - list list contents: `remindctl list "remindctl-manual-YYYYMMDD"`
 - add reminders (3 variants)
+- batch add via stdin: `printf 'Buy milk\nCall dentist\n' | remindctl add - --list "remindctl-manual-YYYYMMDD"`
 - show filters: `today`, `tomorrow`, `week`, `overdue`, `upcoming`, `completed`, `all`
 - edit: update title/notes/priority/due date
 - complete: mark one reminder complete
+- batch complete via stdin: `remindctl show all --plain | cut -f1 | remindctl complete -`
 - delete: remove reminders, then delete list
 
 ## Results

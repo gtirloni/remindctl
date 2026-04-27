@@ -3,7 +3,10 @@ import Foundation
 import RemindCore
 
 enum AddCommand {
-  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
+  static func spec(
+    store: (any ReminderStoring)? = nil,
+    stdin: (any StdinReading)? = nil
+  ) -> CommandSpec {
     CommandSpec(
       name: "add",
       abstract: "Add a reminder",
@@ -45,6 +48,7 @@ enum AddCommand {
         "remindctl add \"Review docs\" --priority high",
         "remindctl add \"Take vitamins\" --repeat daily",
         "remindctl add \"Team standup\" --repeat weekly --every 2",
+        "cat todos.txt | remindctl add - --list Errands",
       ]
     ) { values, runtime in
       let titleOption = values.option(Labels.title)
@@ -53,17 +57,26 @@ enum AddCommand {
         throw RemindCoreError.operationFailed("Provide title either as argument or via --title")
       }
 
-      var title = titleOption ?? titleArg
-      if title == nil {
+      let rawTitle = titleOption ?? titleArg
+      let titles: [String]
+      if rawTitle == "-" {
+        let reader = stdin ?? StandardStdinReader()
+        let lines = reader.readLines()
+        if lines.isEmpty {
+          throw RemindCoreError.operationFailed("No titles received on stdin.")
+        }
+        titles = lines
+      } else if let rawTitle {
+        titles = [rawTitle]
+      } else {
         if runtime.noInput || !Console.isTTY {
           throw RemindCoreError.operationFailed("Missing title. Provide it as an argument or via --title.")
         }
-        title = Console.readLine(prompt: "Title:")?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if title?.isEmpty == true { title = nil }
-      }
-
-      guard let title else {
-        throw RemindCoreError.operationFailed("Missing title.")
+        let prompted = Console.readLine(prompt: "Title:")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let prompted, !prompted.isEmpty else {
+          throw RemindCoreError.operationFailed("Missing title.")
+        }
+        titles = [prompted]
       }
 
       let listName = values.option(Labels.list)
@@ -90,15 +103,19 @@ enum AddCommand {
         throw RemindCoreError.operationFailed("No default list found. Specify --list.")
       }
 
-      let draft = ReminderDraft(
-        title: title,
-        notes: notes,
-        dueDate: dueDate,
-        priority: priority,
-        recurrenceRule: recurrenceRule
-      )
-      let reminder = try await store.createReminder(draft, listName: targetList)
-      OutputRenderer.printReminder(reminder, format: runtime.outputFormat)
+      let draft: (String) -> ReminderDraft = { title in
+        ReminderDraft(
+          title: title,
+          notes: notes,
+          dueDate: dueDate,
+          priority: priority,
+          recurrenceRule: recurrenceRule
+        )
+      }
+      for title in titles {
+        let reminder = try await store.createReminder(draft(title), listName: targetList)
+        OutputRenderer.printReminder(reminder, format: runtime.outputFormat)
+      }
     }
   }
 }
