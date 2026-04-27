@@ -26,6 +26,7 @@ enum Labels {
   static let every = "every"
   static let clearRepeat = "clearRepeat"
   static let shell = "shell"
+  static let clearContext = "clearContext"
 }
 
 enum CommandSignatures {

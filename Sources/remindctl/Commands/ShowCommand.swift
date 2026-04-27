@@ -3,7 +3,10 @@ import Foundation
 import RemindCore
 
 enum ShowCommand {
-  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
+  static func spec(
+    store: (any ReminderStoring)? = nil,
+    context: (any ContextStoring)? = nil
+  ) -> CommandSpec {
     CommandSpec(
       name: "show",
       abstract: "Show reminders",
@@ -35,7 +38,7 @@ enum ShowCommand {
         "remindctl show --list Work",
       ]
     ) { values, runtime in
-      let listName = values.option(Labels.list)
+      let explicitList = values.option(Labels.list)
       let filterToken = values.argument(0)
 
       let filter: ReminderFilter
@@ -46,6 +49,14 @@ enum ShowCommand {
         filter = parsed
       } else {
         filter = .today
+      }
+
+      let listName: String?
+      if let explicitList {
+        listName = explicitList
+      } else {
+        let contextStore = context ?? StandardContextStore()
+        listName = (try? contextStore.load())?.list
       }
 
       let store = store ?? RemindersStore()

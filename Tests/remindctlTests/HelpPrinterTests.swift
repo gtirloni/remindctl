@@ -12,6 +12,7 @@ struct HelpPrinterTests {
       StatusCommand.spec(),
       AuthorizeCommand.spec(),
       CompletionsCommand.spec(),
+      UseCommand.spec(),
     ]
     let lines = HelpPrinter.renderRoot(version: "0.0.0", rootName: "remindctl", commands: specs)
     let joined = lines.joined(separator: "\n")
@@ -21,5 +22,6 @@ struct HelpPrinterTests {
     #expect(joined.contains("status"))
     #expect(joined.contains("authorize"))
     #expect(joined.contains("completions"))
+    #expect(joined.contains("use"))
   }
 }

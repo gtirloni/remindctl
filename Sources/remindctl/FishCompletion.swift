@@ -43,6 +43,7 @@ enum FishCompletion {
       ("status", "Show Reminders authorization status"),
       ("authorize", "Request Reminders access"),
       ("completions", "Generate shell completions"),
+      ("use", "Set or inspect the current list context"),
     ]
     let cond = "__remindctl_no_subcommand"
     for (name, desc) in descriptions {
@@ -99,6 +100,7 @@ enum FishCompletion {
     appendCompleteDeleteOptions(&lines)
     appendListOptions(&lines)
     appendCompletionsOptions(&lines)
+    appendUseOptions(&lines)
   }
 
   private static func appendShowOptions(_ lines: inout [String]) {
@@ -182,5 +184,11 @@ enum FishCompletion {
     lines.append(
       "complete -c remindctl -n \(cond) -s s -l shell -r -a 'bash zsh fish' -d 'Shell type'"
     )
+  }
+
+  private static func appendUseOptions(_ lines: inout [String]) {
+    lines.append("# use options")
+    let cond = "'__fish_seen_subcommand_from use'"
+    lines.append("complete -c remindctl -n \(cond) -l clear -d 'Clear the current context'")
   }
 }

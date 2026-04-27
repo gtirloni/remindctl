@@ -21,6 +21,7 @@ Run on a local GUI session (not SSH-only) so the Reminders permission prompt can
 - edit: update title/notes/priority/due date
 - complete: mark one reminder complete
 - batch complete via stdin: `remindctl show all --plain | cut -f1 | remindctl complete -`
+- context: `remindctl use "remindctl-manual-YYYYMMDD"` then `remindctl show` (should list from context) then `remindctl use --clear`
 - delete: remove reminders, then delete list
 
 ## Results

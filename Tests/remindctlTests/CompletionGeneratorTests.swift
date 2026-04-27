@@ -36,7 +36,7 @@ struct CompletionGeneratorTests {
   // MARK: - Subcommand coverage
 
   private static let expectedSubcommands = [
-    "show", "list", "add", "edit", "complete", "delete", "status", "authorize", "completions",
+    "show", "list", "add", "edit", "complete", "delete", "status", "authorize", "completions", "use",
   ]
 
   @Test("All shells mention all subcommands", arguments: CompletionGenerator.Shell.allCases)

@@ -5,7 +5,8 @@ import RemindCore
 enum AddCommand {
   static func spec(
     store: (any ReminderStoring)? = nil,
-    stdin: (any StdinReading)? = nil
+    stdin: (any StdinReading)? = nil,
+    context: (any ContextStoring)? = nil
   ) -> CommandSpec {
     CommandSpec(
       name: "add",
@@ -97,7 +98,12 @@ enum AddCommand {
       if let listName {
         targetList = listName
       } else {
-        targetList = await store.defaultListName()
+        let contextStore = context ?? StandardContextStore()
+        if let contextList = (try? contextStore.load())?.list {
+          targetList = contextList
+        } else {
+          targetList = await store.defaultListName()
+        }
       }
       guard let targetList else {
         throw RemindCoreError.operationFailed("No default list found. Specify --list.")

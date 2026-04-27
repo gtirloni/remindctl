@@ -18,7 +18,7 @@ enum CompletionGenerator {
 
 enum CompletionMetadata {
   static let subcommands = [
-    "show", "list", "add", "edit", "complete", "delete", "status", "authorize", "completions",
+    "show", "list", "add", "edit", "complete", "delete", "status", "authorize", "completions", "use",
   ]
 
   static let subcommandAliases = ["lists", "ls", "rm", "done"]
@@ -105,7 +105,7 @@ private enum BashCompletion {
         local i
         for ((i=1; i < cword; i++)); do
           case "${words[i]}" in
-            show|list|lists|ls|add|edit|complete|done|delete|rm|status|authorize|completions)
+            show|list|lists|ls|add|edit|complete|done|delete|rm|status|authorize|completions|use)
               subcmd="${words[i]}"
               break
               ;;
@@ -142,6 +142,9 @@ private enum BashCompletion {
             ;;
           completions)
             COMPREPLY=($(compgen -W "--shell -s $global_flags" -- "$cur"))
+            ;;
+          use)
+            COMPREPLY=($(compgen -W "--clear $global_flags" -- "$cur"))
             ;;
           status|authorize)
             COMPREPLY=($(compgen -W "$global_flags" -- "$cur"))
@@ -182,6 +185,8 @@ private enum ZshCompletion {
 
       \(zshCompletionsFunction())
 
+      \(zshUseFunction())
+
       _remindctl "$@"
       """
   }
@@ -199,6 +204,7 @@ private enum ZshCompletion {
           'status:Show Reminders authorization status'
           'authorize:Request Reminders access'
           'completions:Generate shell completions'
+          'use:Set or inspect the current list context'
         )
 
         local -a aliases
@@ -236,6 +242,7 @@ private enum ZshCompletion {
               delete|rm) _remindctl_delete ;;
               list|lists|ls) _remindctl_list ;;
               completions) _remindctl_completions ;;
+              use) _remindctl_use ;;
             esac
             ;;
         esac
@@ -336,6 +343,17 @@ private enum ZshCompletion {
         _arguments \\
           '(-s --shell)'{-s,--shell}'[Shell type]:shell:(bash zsh fish)' \\
           \(zshRuntimeFlags().replacingOccurrences(of: " \\\\", with: ""))
+      }
+    """
+  }
+
+  private static func zshUseFunction() -> String {
+    """
+    _remindctl_use() {
+        _arguments \\
+          '--clear[Clear the current context]' \\
+          \(zshRuntimeFlags())
+          '1:list:_default'
       }
     """
   }
