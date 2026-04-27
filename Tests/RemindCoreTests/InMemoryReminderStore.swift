@@ -81,6 +81,7 @@ actor InMemoryReminderStore: ReminderStoring {
         completionDate: reminder.completionDate,
         priority: reminder.priority,
         dueDate: reminder.dueDate,
+        recurrenceRule: reminder.recurrenceRule,
         listID: reminder.listID,
         listName: newName
       )
@@ -108,6 +109,7 @@ actor InMemoryReminderStore: ReminderStoring {
       completionDate: nil,
       priority: draft.priority,
       dueDate: draft.dueDate,
+      recurrenceRule: draft.recurrenceRule,
       listID: list.id,
       listName: list.title
     )
@@ -140,6 +142,13 @@ actor InMemoryReminderStore: ReminderStoring {
 
     let newCompleted = update.isCompleted ?? old.isCompleted
 
+    let newRecurrence: RecurrenceRule?
+    switch update.recurrenceRule {
+    case .unchanged: newRecurrence = old.recurrenceRule
+    case .set(let rule): newRecurrence = rule
+    case .clear: newRecurrence = nil
+    }
+
     let updated = ReminderItem(
       id: old.id,
       title: update.title ?? old.title,
@@ -148,6 +157,7 @@ actor InMemoryReminderStore: ReminderStoring {
       completionDate: newCompleted && !old.isCompleted ? Date() : old.completionDate,
       priority: update.priority ?? old.priority,
       dueDate: newDueDate,
+      recurrenceRule: newRecurrence,
       listID: newListID,
       listName: newListName
     )
@@ -170,6 +180,7 @@ actor InMemoryReminderStore: ReminderStoring {
         completionDate: Date(),
         priority: old.priority,
         dueDate: old.dueDate,
+        recurrenceRule: old.recurrenceRule,
         listID: old.listID,
         listName: old.listName
       )

@@ -24,6 +24,18 @@ enum AddCommand {
               help: "none|low|medium|high",
               parsing: .singleValue
             ),
+            .make(
+              label: Labels.repeat_,
+              names: [.long("repeat")],
+              help: "daily|weekly|monthly|yearly",
+              parsing: .singleValue
+            ),
+            .make(
+              label: Labels.every,
+              names: [.long("every")],
+              help: "Repeat interval (default 1)",
+              parsing: .singleValue
+            ),
           ]
         )
       ),
@@ -31,6 +43,8 @@ enum AddCommand {
         "remindctl add \"Buy milk\"",
         "remindctl add --title \"Call mom\" --list Personal --due tomorrow",
         "remindctl add \"Review docs\" --priority high",
+        "remindctl add \"Take vitamins\" --repeat daily",
+        "remindctl add \"Team standup\" --repeat weekly --every 2",
       ]
     ) { values, runtime in
       let titleOption = values.option(Labels.title)
@@ -56,9 +70,12 @@ enum AddCommand {
       let notes = values.option(Labels.notes)
       let dueValue = values.option(Labels.due)
       let priorityValue = values.option(Labels.priority)
+      let repeatValue = values.option(Labels.repeat_)
+      let everyValue = values.option(Labels.every)
 
       let dueDate = try dueValue.map(CommandHelpers.parseDueDate)
       let priority = try priorityValue.map(CommandHelpers.parsePriority) ?? .none
+      let recurrenceRule = try CommandHelpers.parseRecurrence(repeat: repeatValue, every: everyValue)
 
       let store = store ?? RemindersStore()
       try await store.requestAccess()
@@ -73,7 +90,13 @@ enum AddCommand {
         throw RemindCoreError.operationFailed("No default list found. Specify --list.")
       }
 
-      let draft = ReminderDraft(title: title, notes: notes, dueDate: dueDate, priority: priority)
+      let draft = ReminderDraft(
+        title: title,
+        notes: notes,
+        dueDate: dueDate,
+        priority: priority,
+        recurrenceRule: recurrenceRule
+      )
       let reminder = try await store.createReminder(draft, listName: targetList)
       OutputRenderer.printReminder(reminder, format: runtime.outputFormat)
     }

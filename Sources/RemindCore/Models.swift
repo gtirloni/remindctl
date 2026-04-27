@@ -51,6 +51,7 @@ public struct ReminderItem: Identifiable, Codable, Sendable, Equatable {
   public let completionDate: Date?
   public let priority: ReminderPriority
   public let dueDate: Date?
+  public let recurrenceRule: RecurrenceRule?
   public let listID: String
   public let listName: String
 
@@ -62,6 +63,7 @@ public struct ReminderItem: Identifiable, Codable, Sendable, Equatable {
     completionDate: Date?,
     priority: ReminderPriority,
     dueDate: Date?,
+    recurrenceRule: RecurrenceRule? = nil,
     listID: String,
     listName: String
   ) {
@@ -72,6 +74,7 @@ public struct ReminderItem: Identifiable, Codable, Sendable, Equatable {
     self.completionDate = completionDate
     self.priority = priority
     self.dueDate = dueDate
+    self.recurrenceRule = recurrenceRule
     self.listID = listID
     self.listName = listName
   }
@@ -82,12 +85,20 @@ public struct ReminderDraft: Sendable {
   public let notes: String?
   public let dueDate: Date?
   public let priority: ReminderPriority
+  public let recurrenceRule: RecurrenceRule?
 
-  public init(title: String, notes: String?, dueDate: Date?, priority: ReminderPriority) {
+  public init(
+    title: String,
+    notes: String?,
+    dueDate: Date?,
+    priority: ReminderPriority,
+    recurrenceRule: RecurrenceRule? = nil
+  ) {
     self.title = title
     self.notes = notes
     self.dueDate = dueDate
     self.priority = priority
+    self.recurrenceRule = recurrenceRule
   }
 }
 
@@ -97,6 +108,8 @@ public enum FieldUpdate<T: Sendable>: Sendable {
   case clear
 }
 
+extension FieldUpdate: Equatable where T: Equatable {}
+
 public struct ReminderUpdate: Sendable {
   public let title: String?
   public let notes: String?
@@ -104,6 +117,7 @@ public struct ReminderUpdate: Sendable {
   public let priority: ReminderPriority?
   public let listName: String?
   public let isCompleted: Bool?
+  public let recurrenceRule: FieldUpdate<RecurrenceRule>
 
   public init(
     title: String? = nil,
@@ -111,7 +125,8 @@ public struct ReminderUpdate: Sendable {
     dueDate: FieldUpdate<Date> = .unchanged,
     priority: ReminderPriority? = nil,
     listName: String? = nil,
-    isCompleted: Bool? = nil
+    isCompleted: Bool? = nil,
+    recurrenceRule: FieldUpdate<RecurrenceRule> = .unchanged
   ) {
     self.title = title
     self.notes = notes
@@ -119,6 +134,7 @@ public struct ReminderUpdate: Sendable {
     self.priority = priority
     self.listName = listName
     self.isCompleted = isCompleted
+    self.recurrenceRule = recurrenceRule
   }
 }
 

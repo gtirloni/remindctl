@@ -22,6 +22,9 @@ enum Labels {
   static let id = "id"
   static let name = "name"
   static let ids = "ids"
+  static let repeat_ = "repeat"
+  static let every = "every"
+  static let clearRepeat = "clearRepeat"
 }
 
 enum CommandSignatures {

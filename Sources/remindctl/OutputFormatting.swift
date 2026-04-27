@@ -98,7 +98,10 @@ enum OutputRenderer {
       let status = reminder.isCompleted ? "x" : " "
       let due = reminder.dueDate.map { DateParsing.formatDisplay($0) } ?? "no due date"
       let priority = reminder.priority == .none ? "" : " priority=\(reminder.priority.rawValue)"
-      Swift.print("[\(index + 1)] [\(status)] \(reminder.title) [\(reminder.listName)] — \(due)\(priority)")
+      let recurrence = recurrenceLabel(for: reminder.recurrenceRule)
+      Swift.print(
+        "[\(index + 1)] [\(status)] \(reminder.title) [\(reminder.listName)] — \(due)\(priority)\(recurrence)"
+      )
     }
   }
 
@@ -111,12 +114,17 @@ enum OutputRenderer {
 
   private static func plainLine(for reminder: ReminderItem) -> String {
     let due = reminder.dueDate.map { $0.formatted(isoFormatStyle) } ?? ""
+    let recurrence =
+      reminder.recurrenceRule.map { rule in
+        rule.interval > 1 ? "\(rule.frequency.rawValue)/\(rule.interval)" : rule.frequency.rawValue
+      } ?? ""
     return [
       reminder.id,
       reminder.listName,
       reminder.isCompleted ? "1" : "0",
       reminder.priority.rawValue,
       due,
+      recurrence,
       reminder.title,
     ].joined(separator: "\t")
   }
@@ -153,4 +161,12 @@ enum OutputRenderer {
   }
 
   private static let isoFormatStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
+  private static func recurrenceLabel(for rule: RecurrenceRule?) -> String {
+    guard let rule else { return "" }
+    if rule.interval > 1 {
+      return " repeat=\(rule.frequency.rawValue)(every \(rule.interval))"
+    }
+    return " repeat=\(rule.frequency.rawValue)"
+  }
 }

@@ -94,6 +94,9 @@ public actor RemindersStore: ReminderStoring {
     if let dueDate = draft.dueDate {
       reminder.dueDateComponents = calendarComponents(from: dueDate)
     }
+    if let rule = draft.recurrenceRule {
+      reminder.recurrenceRules = [ekRecurrenceRule(from: rule)]
+    }
     try eventStore.save(reminder, commit: true)
     return item(from: reminder)
   }
@@ -123,6 +126,14 @@ public actor RemindersStore: ReminderStoring {
     }
     if let isCompleted = update.isCompleted {
       reminder.isCompleted = isCompleted
+    }
+    switch update.recurrenceRule {
+    case .unchanged:
+      break
+    case .set(let rule):
+      reminder.recurrenceRules = [ekRecurrenceRule(from: rule)]
+    case .clear:
+      reminder.recurrenceRules = nil
     }
 
     try eventStore.save(reminder, commit: true)
@@ -163,6 +174,9 @@ public actor RemindersStore: ReminderStoring {
       let completionDate: Date?
       let priority: Int
       let dueDateComponents: DateComponents?
+      let recurrenceFrequency: Int?
+      let recurrenceInterval: Int?
+      let recurrenceEnd: Date?
       let listID: String
       let listName: String
     }
@@ -171,7 +185,8 @@ public actor RemindersStore: ReminderStoring {
       let predicate = eventStore.predicateForReminders(in: calendars)
       eventStore.fetchReminders(matching: predicate) { reminders in
         let data = (reminders ?? []).map { reminder in
-          ReminderData(
+          let ekRule = reminder.recurrenceRules?.first
+          return ReminderData(
             id: reminder.calendarItemIdentifier,
             title: reminder.title ?? "",
             notes: reminder.notes,
@@ -179,6 +194,9 @@ public actor RemindersStore: ReminderStoring {
             completionDate: reminder.completionDate,
             priority: Int(reminder.priority),
             dueDateComponents: reminder.dueDateComponents,
+            recurrenceFrequency: ekRule.map { $0.frequency.rawValue },
+            recurrenceInterval: ekRule.map { $0.interval },
+            recurrenceEnd: ekRule?.recurrenceEnd?.endDate,
             listID: reminder.calendar.calendarIdentifier,
             listName: reminder.calendar.title
           )
@@ -188,7 +206,14 @@ public actor RemindersStore: ReminderStoring {
     }
 
     return reminderData.map { data in
-      ReminderItem(
+      let recurrenceRule = data.recurrenceFrequency.flatMap { freq in
+        RecurrenceRule(
+          eventKitFrequencyRawValue: freq,
+          interval: data.recurrenceInterval ?? 1,
+          end: data.recurrenceEnd
+        )
+      }
+      return ReminderItem(
         id: data.id,
         title: data.title,
         notes: data.notes,
@@ -196,6 +221,7 @@ public actor RemindersStore: ReminderStoring {
         completionDate: data.completionDate,
         priority: ReminderPriority(eventKitValue: data.priority),
         dueDate: date(from: data.dueDateComponents),
+        recurrenceRule: recurrenceRule,
         listID: data.listID,
         listName: data.listName
       )
@@ -227,7 +253,15 @@ public actor RemindersStore: ReminderStoring {
   }
 
   private func item(from reminder: EKReminder) -> ReminderItem {
-    ReminderItem(
+    let ekRule = reminder.recurrenceRules?.first
+    let recurrenceRule = ekRule.flatMap {
+      RecurrenceRule(
+        eventKitFrequencyRawValue: $0.frequency.rawValue,
+        interval: $0.interval,
+        end: $0.recurrenceEnd?.endDate
+      )
+    }
+    return ReminderItem(
       id: reminder.calendarItemIdentifier,
       title: reminder.title ?? "",
       notes: reminder.notes,
@@ -235,8 +269,19 @@ public actor RemindersStore: ReminderStoring {
       completionDate: reminder.completionDate,
       priority: ReminderPriority(eventKitValue: Int(reminder.priority)),
       dueDate: date(from: reminder.dueDateComponents),
+      recurrenceRule: recurrenceRule,
       listID: reminder.calendar.calendarIdentifier,
       listName: reminder.calendar.title
+    )
+  }
+
+  private func ekRecurrenceRule(from rule: RecurrenceRule) -> EKRecurrenceRule {
+    let frequency = EKRecurrenceFrequency(rawValue: rule.frequency.eventKitRawValue) ?? .daily
+    let end = rule.end.map { EKRecurrenceEnd(end: $0) }
+    return EKRecurrenceRule(
+      recurrenceWith: frequency,
+      interval: rule.interval,
+      end: end
     )
   }
 }

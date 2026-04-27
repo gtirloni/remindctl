@@ -23,4 +23,21 @@ enum CommandHelpers {
     }
     return date
   }
+
+  static func parseRecurrence(repeat repeatValue: String?, every everyValue: String?) throws -> RecurrenceRule? {
+    guard let repeatValue else { return nil }
+    guard let frequency = RecurrenceRule.Frequency(rawValue: repeatValue.lowercased()) else {
+      let valid = RecurrenceRule.Frequency.allCases.map(\.rawValue).joined(separator: "|")
+      throw RemindCoreError.operationFailed("Invalid repeat value: \"\(repeatValue)\" (use \(valid))")
+    }
+    var interval = 1
+    if let everyValue {
+      guard let parsed = Int(everyValue), parsed >= 1 else {
+        throw RemindCoreError.operationFailed(
+          "Invalid --every value: \"\(everyValue)\" (must be a positive integer)")
+      }
+      interval = parsed
+    }
+    return RecurrenceRule(frequency: frequency, interval: interval)
+  }
 }
