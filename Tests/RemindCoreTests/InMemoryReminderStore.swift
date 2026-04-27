@@ -1,0 +1,190 @@
+import Foundation
+import RemindCore
+
+actor InMemoryReminderStore: ReminderStoring {
+  private var _lists: [ReminderList]
+  private var _reminders: [ReminderItem]
+  private var _authStatus: RemindersAuthorizationStatus
+  private var _defaultListName: String?
+
+  init(
+    lists: [ReminderList] = [],
+    reminders: [ReminderItem] = [],
+    authorizationStatus: RemindersAuthorizationStatus = .fullAccess,
+    defaultListName: String? = nil
+  ) {
+    self._lists = lists
+    self._reminders = reminders
+    self._authStatus = authorizationStatus
+    self._defaultListName = defaultListName
+  }
+
+  func requestAccess() async throws {
+    switch _authStatus {
+    case .fullAccess:
+      break
+    case .writeOnly:
+      throw RemindCoreError.writeOnlyAccess
+    case .denied, .restricted, .notDetermined:
+      throw RemindCoreError.accessDenied
+    }
+  }
+
+  func authorizationStatus() -> RemindersAuthorizationStatus {
+    _authStatus
+  }
+
+  func requestAuthorization() async throws -> RemindersAuthorizationStatus {
+    if _authStatus == .notDetermined {
+      _authStatus = .fullAccess
+    }
+    return _authStatus
+  }
+
+  func lists() async -> [ReminderList] {
+    _lists
+  }
+
+  func defaultListName() -> String? {
+    _defaultListName
+  }
+
+  func reminders(in listName: String?) async throws -> [ReminderItem] {
+    if let listName {
+      guard _lists.contains(where: { $0.title == listName }) else {
+        throw RemindCoreError.listNotFound(listName)
+      }
+      return _reminders.filter { $0.listName == listName }
+    }
+    return _reminders
+  }
+
+  func createList(name: String) async throws -> ReminderList {
+    let list = ReminderList(id: UUID().uuidString, title: name)
+    _lists.append(list)
+    return list
+  }
+
+  func renameList(oldName: String, newName: String) async throws {
+    guard let index = _lists.firstIndex(where: { $0.title == oldName }) else {
+      throw RemindCoreError.listNotFound(oldName)
+    }
+    let old = _lists[index]
+    _lists[index] = ReminderList(id: old.id, title: newName)
+    _reminders = _reminders.map { reminder in
+      guard reminder.listName == oldName else { return reminder }
+      return ReminderItem(
+        id: reminder.id,
+        title: reminder.title,
+        notes: reminder.notes,
+        isCompleted: reminder.isCompleted,
+        completionDate: reminder.completionDate,
+        priority: reminder.priority,
+        dueDate: reminder.dueDate,
+        listID: reminder.listID,
+        listName: newName
+      )
+    }
+  }
+
+  func deleteList(name: String) async throws {
+    guard let index = _lists.firstIndex(where: { $0.title == name }) else {
+      throw RemindCoreError.listNotFound(name)
+    }
+    let listID = _lists[index].id
+    _lists.remove(at: index)
+    _reminders.removeAll { $0.listID == listID }
+  }
+
+  func createReminder(_ draft: ReminderDraft, listName: String) async throws -> ReminderItem {
+    guard let list = _lists.first(where: { $0.title == listName }) else {
+      throw RemindCoreError.listNotFound(listName)
+    }
+    let item = ReminderItem(
+      id: UUID().uuidString,
+      title: draft.title,
+      notes: draft.notes,
+      isCompleted: false,
+      completionDate: nil,
+      priority: draft.priority,
+      dueDate: draft.dueDate,
+      listID: list.id,
+      listName: list.title
+    )
+    _reminders.append(item)
+    return item
+  }
+
+  func updateReminder(id: String, update: ReminderUpdate) async throws -> ReminderItem {
+    guard let index = _reminders.firstIndex(where: { $0.id == id }) else {
+      throw RemindCoreError.reminderNotFound(id)
+    }
+    let old = _reminders[index]
+
+    var newListID = old.listID
+    var newListName = old.listName
+    if let listName = update.listName {
+      guard let list = _lists.first(where: { $0.title == listName }) else {
+        throw RemindCoreError.listNotFound(listName)
+      }
+      newListID = list.id
+      newListName = list.title
+    }
+
+    let newDueDate: Date?
+    switch update.dueDate {
+    case .unchanged: newDueDate = old.dueDate
+    case .set(let date): newDueDate = date
+    case .clear: newDueDate = nil
+    }
+
+    let newCompleted = update.isCompleted ?? old.isCompleted
+
+    let updated = ReminderItem(
+      id: old.id,
+      title: update.title ?? old.title,
+      notes: update.notes ?? old.notes,
+      isCompleted: newCompleted,
+      completionDate: newCompleted && !old.isCompleted ? Date() : old.completionDate,
+      priority: update.priority ?? old.priority,
+      dueDate: newDueDate,
+      listID: newListID,
+      listName: newListName
+    )
+    _reminders[index] = updated
+    return updated
+  }
+
+  func completeReminders(ids: [String]) async throws -> [ReminderItem] {
+    var completed: [ReminderItem] = []
+    for id in ids {
+      guard let index = _reminders.firstIndex(where: { $0.id == id }) else {
+        throw RemindCoreError.reminderNotFound(id)
+      }
+      let old = _reminders[index]
+      let updated = ReminderItem(
+        id: old.id,
+        title: old.title,
+        notes: old.notes,
+        isCompleted: true,
+        completionDate: Date(),
+        priority: old.priority,
+        dueDate: old.dueDate,
+        listID: old.listID,
+        listName: old.listName
+      )
+      _reminders[index] = updated
+      completed.append(updated)
+    }
+    return completed
+  }
+
+  func deleteReminders(ids: [String]) async throws {
+    for id in ids {
+      guard _reminders.contains(where: { $0.id == id }) else {
+        throw RemindCoreError.reminderNotFound(id)
+      }
+      _reminders.removeAll { $0.id == id }
+    }
+  }
+}

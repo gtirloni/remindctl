@@ -3,7 +3,7 @@ import Foundation
 import RemindCore
 
 enum ListCommand {
-  static var spec: CommandSpec {
+  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
     CommandSpec(
       name: "list",
       abstract: "List reminder lists or show list contents",
@@ -42,7 +42,7 @@ enum ListCommand {
       let createList = values.flag(Labels.create)
       let force = values.flag(Labels.force)
 
-      let store = RemindersStore()
+      let store = store ?? RemindersStore()
       try await store.requestAccess()
 
       if let name {

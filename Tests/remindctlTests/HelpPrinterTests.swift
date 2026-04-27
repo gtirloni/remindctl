@@ -6,11 +6,11 @@ struct HelpPrinterTests {
   @Test("Root help includes commands")
   func rootHelp() {
     let specs = [
-      ShowCommand.spec,
-      ListCommand.spec,
-      AddCommand.spec,
-      StatusCommand.spec,
-      AuthorizeCommand.spec,
+      ShowCommand.spec(),
+      ListCommand.spec(),
+      AddCommand.spec(),
+      StatusCommand.spec(),
+      AuthorizeCommand.spec(),
     ]
     let lines = HelpPrinter.renderRoot(version: "0.0.0", rootName: "remindctl", commands: specs)
     let joined = lines.joined(separator: "\n")

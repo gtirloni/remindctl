@@ -3,7 +3,7 @@ import Foundation
 import RemindCore
 
 enum EditCommand {
-  static var spec: CommandSpec {
+  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
     CommandSpec(
       name: "edit",
       abstract: "Edit a reminder",
@@ -44,7 +44,7 @@ enum EditCommand {
         throw ParsedValuesError.missingArgument("id")
       }
 
-      let store = RemindersStore()
+      let store = store ?? RemindersStore()
       try await store.requestAccess()
       let reminders = try await store.reminders(in: nil)
       let resolved = try IDResolver.resolve([input], from: reminders)

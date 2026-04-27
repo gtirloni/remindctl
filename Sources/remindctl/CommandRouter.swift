@@ -11,14 +11,14 @@ struct CommandRouter {
   init() {
     self.version = CommandRouter.resolveVersion()
     self.specs = [
-      ShowCommand.spec,
-      ListCommand.spec,
-      AddCommand.spec,
-      EditCommand.spec,
-      CompleteCommand.spec,
-      DeleteCommand.spec,
-      StatusCommand.spec,
-      AuthorizeCommand.spec,
+      ShowCommand.spec(),
+      ListCommand.spec(),
+      AddCommand.spec(),
+      EditCommand.spec(),
+      CompleteCommand.spec(),
+      DeleteCommand.spec(),
+      StatusCommand.spec(),
+      AuthorizeCommand.spec(),
     ]
     let descriptor = CommandDescriptor(
       name: rootName,

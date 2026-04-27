@@ -1,7 +1,7 @@
 import EventKit
 import Foundation
 
-public actor RemindersStore {
+public actor RemindersStore: ReminderStoring {
   private let eventStore = EKEventStore()
   private let calendar: Calendar
 
@@ -21,12 +21,12 @@ public actor RemindersStore {
     }
   }
 
-  public static func authorizationStatus() -> RemindersAuthorizationStatus {
+  public func authorizationStatus() -> RemindersAuthorizationStatus {
     RemindersAuthorizationStatus(eventKitStatus: EKEventStore.authorizationStatus(for: .reminder))
   }
 
   public func requestAuthorization() async throws -> RemindersAuthorizationStatus {
-    let status = Self.authorizationStatus()
+    let status = authorizationStatus()
     guard status == .notDetermined else { return status }
     let granted = try await requestFullAccess()
     return granted ? .fullAccess : .denied

@@ -3,7 +3,7 @@ import Foundation
 import RemindCore
 
 enum ShowCommand {
-  static var spec: CommandSpec {
+  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
     CommandSpec(
       name: "show",
       abstract: "Show reminders",
@@ -48,7 +48,7 @@ enum ShowCommand {
         filter = .today
       }
 
-      let store = RemindersStore()
+      let store = store ?? RemindersStore()
       try await store.requestAccess()
       let reminders = try await store.reminders(in: listName)
       let filtered = ReminderFiltering.apply(reminders, filter: filter)

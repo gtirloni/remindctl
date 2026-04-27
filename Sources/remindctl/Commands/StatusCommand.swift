@@ -3,7 +3,7 @@ import Foundation
 import RemindCore
 
 enum StatusCommand {
-  static var spec: CommandSpec {
+  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
     CommandSpec(
       name: "status",
       abstract: "Show Reminders authorization status",
@@ -15,7 +15,8 @@ enum StatusCommand {
         "remindctl status --plain",
       ]
     ) { _, runtime in
-      let status = RemindersStore.authorizationStatus()
+      let store = store ?? RemindersStore()
+      let status = await store.authorizationStatus()
       OutputRenderer.printAuthorizationStatus(status, format: runtime.outputFormat)
       if runtime.outputFormat == .standard, !status.isAuthorized {
         for line in PermissionsHelp.guidanceLines(for: status) {

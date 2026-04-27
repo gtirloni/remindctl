@@ -3,7 +3,7 @@ import Foundation
 import RemindCore
 
 enum AuthorizeCommand {
-  static var spec: CommandSpec {
+  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
     CommandSpec(
       name: "authorize",
       abstract: "Request Reminders access",
@@ -15,8 +15,8 @@ enum AuthorizeCommand {
         "remindctl authorize --quiet",
       ]
     ) { _, runtime in
-      let store = RemindersStore()
-      let current = RemindersStore.authorizationStatus()
+      let store = store ?? RemindersStore()
+      let current = await store.authorizationStatus()
       let status: RemindersAuthorizationStatus
       if current == .notDetermined {
         status = try await store.requestAuthorization()

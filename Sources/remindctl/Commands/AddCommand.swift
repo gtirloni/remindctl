@@ -3,7 +3,7 @@ import Foundation
 import RemindCore
 
 enum AddCommand {
-  static var spec: CommandSpec {
+  static func spec(store: (any ReminderStoring)? = nil) -> CommandSpec {
     CommandSpec(
       name: "add",
       abstract: "Add a reminder",
@@ -60,7 +60,7 @@ enum AddCommand {
       let dueDate = try dueValue.map(CommandHelpers.parseDueDate)
       let priority = try priorityValue.map(CommandHelpers.parsePriority) ?? .none
 
-      let store = RemindersStore()
+      let store = store ?? RemindersStore()
       try await store.requestAccess()
 
       let targetList: String?
